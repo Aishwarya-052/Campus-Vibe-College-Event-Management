@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 $error = "";
 $success = "";
@@ -31,9 +31,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $check = $conn->prepare(
                 "SELECT id FROM users WHERE email = ?"
             );
-            $check->execute([$email]);
+            $check->bind_param("s", $email);
+            $check->execute();
 
-            if ($check->fetch()) {
+            if ($check->get_result()->fetch_assoc()) {
                 $error = "Email already registered. Please login.";
             } else {
 
@@ -48,17 +49,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     VALUES (?, ?, ?, ?, 'student')"
                 );
 
-                $stmt->execute([
-                    $name,
-                    $email,
-                    $hashedPassword,
-                    $phone !== "" ? $phone : null
-                ]);
+                $phone = $phone !== "" ? $phone : null;
+                $stmt->bind_param("ssss", $name, $email, $hashedPassword, $phone);
+                $stmt->execute();
 
                 $success = "Account created successfully!";
             }
 
-        } catch (PDOException $e) {
+        } catch (mysqli_sql_exception $e) {
             $error = "Registration failed. Please try again.";
         }
     }

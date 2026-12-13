@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
     header("Location: login.php");
@@ -13,8 +13,9 @@ $message = "";
 $error = "";
 
 $stmt = $conn->prepare("SELECT name, email, phone FROM users WHERE id = ?");
-$stmt->execute([$userId]);
-$user = $stmt->fetch(PDO::FETCH_ASSOC);
+$stmt->bind_param("i", $userId);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $currentPassword = $_POST['current_password'] ?? '';
@@ -22,8 +23,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
     $stmt = $conn->prepare("SELECT password FROM users WHERE id = ?");
-    $stmt->execute([$userId]);
-    $storedPassword = $stmt->fetchColumn();
+    $stmt->bind_param("i", $userId);
+    $stmt->execute();
+    $storedPassword = $stmt->get_result()->fetch_assoc()['password'] ?? null;
 
     if (!$storedPassword || !password_verify($currentPassword, $storedPassword)) {
         $error = "Current password is incorrect.";
@@ -34,7 +36,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
         $hashedPassword = password_hash($newPassword, PASSWORD_DEFAULT);
         $stmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
-        $stmt->execute([$hashedPassword, $userId]);
+        $stmt->bind_param("si", $hashedPassword, $userId);
+        $stmt->execute();
         $message = "Password changed successfully!";
     }
 }

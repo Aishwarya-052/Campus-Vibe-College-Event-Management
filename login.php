@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 $error = "";
 
@@ -13,9 +13,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $stmt = $conn->prepare(
         "SELECT * FROM users WHERE email = ? LIMIT 1"
     );
-    $stmt->execute([$email]);
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
 
-    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+    $user = $stmt->get_result()->fetch_assoc();
 
     if ($user && password_verify($password, $user["password"])) {
 

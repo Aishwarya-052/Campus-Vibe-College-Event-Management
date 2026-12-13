@@ -1,12 +1,12 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
-$totalEvents = $conn->query("SELECT COUNT(*) FROM events")->fetchColumn();
-$totalStudents = $conn->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();
-$totalRegistrations = $conn->query("SELECT COUNT(*) FROM registrations")->fetchColumn();
-$upcomingCount = $conn->query("SELECT COUNT(*) FROM events WHERE event_date >= CURDATE() AND status='approved'")->fetchColumn();
+$totalEvents = $conn->query("SELECT COUNT(*) FROM events")->fetch_row()[0];
+$totalStudents = $conn->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetch_row()[0];
+$totalRegistrations = $conn->query("SELECT COUNT(*) FROM registrations")->fetch_row()[0];
+$upcomingCount = $conn->query("SELECT COUNT(*) FROM events WHERE event_date >= CURDATE() AND status='approved'")->fetch_row()[0];
 
 $stmt = $conn->query("
     SELECT e.*, u.name AS organizer_name
@@ -16,7 +16,7 @@ $stmt = $conn->query("
     ORDER BY e.event_date ASC
     LIMIT 3
 ");
-$events = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$events = $stmt->fetch_all(MYSQLI_ASSOC);
 
 $demoEvents = [
     ["title"=>"CodeVerse 2026","category"=>"TECHNOLOGY","event_date"=>"2026-12-20","venue"=>"Innovation Lab","emoji"=>"💻","color"=>"purple"],

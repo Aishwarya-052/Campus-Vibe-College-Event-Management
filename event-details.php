@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
@@ -12,8 +12,9 @@ if (!$id) {
 $stmt = $conn->prepare(
     "SELECT * FROM events WHERE id = ? AND status = 'approved'"
 );
-$stmt->execute([$id]);
-$event = $stmt->fetch(PDO::FETCH_ASSOC);
+$stmt->bind_param("i", $id);
+$stmt->execute();
+$event = $stmt->get_result()->fetch_assoc();
 
 if (!$event) {
     die("Event not found. <a href='events.php'>Explore Events</a>");

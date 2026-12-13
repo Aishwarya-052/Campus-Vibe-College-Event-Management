@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 // Only logged-in students can view notifications
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
@@ -19,18 +19,19 @@ $stmt = $conn->prepare("
     WHERE r.user_id = ?
     ORDER BY r.registration_date DESC
 ");
-$stmt->execute([$userId]);
-$registrations = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$stmt->bind_param("i", $userId);
+$stmt->execute();
+$registrations = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 // Get upcoming campus events
 $stmt = $conn->prepare("
     SELECT title, event_date, event_time, venue
     FROM events
-    WHERE event_date >= CURDATE()
+    WHERE event_date >= CURDATE() AND status = 'approved'
     ORDER BY event_date ASC
 ");
 $stmt->execute();
-$upcomingEvents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$upcomingEvents = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="en">

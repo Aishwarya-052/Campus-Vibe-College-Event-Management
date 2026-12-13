@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
     header("Location: login.php");
@@ -15,7 +15,7 @@ $stmt = $conn->prepare(
      ORDER BY event_date ASC"
 );
 $stmt->execute();
-$events = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$events = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $month = isset($_GET['month']) ? (int)$_GET['month'] : (int)date('n');
 $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');

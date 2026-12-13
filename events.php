@@ -1,6 +1,6 @@
 
 <?php
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 $search = trim($_GET['search'] ?? '');
 $category = trim($_GET['category'] ?? '');
@@ -24,8 +24,16 @@ if ($category !== '' && in_array($category, ['Technical', 'Cultural', 'Sports'])
 $sql .= " ORDER BY event_date ASC";
 
 $stmt = $conn->prepare($sql);
-$stmt->execute($params);
-$events = $stmt->fetchAll(PDO::FETCH_ASSOC);
+if ($params) {
+    $types = str_repeat("s", count($params));
+    $bindParams = [$types];
+    foreach ($params as $key => $value) {
+        $bindParams[] = &$params[$key];
+    }
+    call_user_func_array([$stmt, "bind_param"], $bindParams);
+}
+$stmt->execute();
+$events = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $categories = ['All', 'Technical', 'Cultural', 'Sports'];
 ?>

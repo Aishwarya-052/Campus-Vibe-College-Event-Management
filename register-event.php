@@ -1,7 +1,7 @@
 
 <?php
 session_start();
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
 // Only logged-in students can register
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'student') {
@@ -25,17 +25,19 @@ if (!$eventId || $eventId <= 0) {
     $message = "Invalid event selected.";
 } else {
     try {
-        $conn->beginTransaction();
+        $conn->begin_transaction();
+        $transactionStarted = true;
 
         // Lock event row while checking available seats
         $stmt = $conn->prepare(
             "SELECT id, title, capacity
              FROM events
-             WHERE id = ? AND status = 'upcoming'
+             WHERE id = ? AND status = 'approved'
              FOR UPDATE"
         );
-        $stmt->execute([$eventId]);
-        $event = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt->bind_param("i", $eventId);
+        $stmt->execute();
+        $event = $stmt->get_result()->fetch_assoc();
 
         if (!$event) {
             throw new Exception("Event not found or registration is unavailable.");
@@ -48,9 +50,10 @@ if (!$eventId || $eventId <= 0) {
              AND status = 'registered'
              LIMIT 1"
         );
-        $stmt->execute([$userId, $eventId]);
+        $stmt->bind_param("ii", $userId, $eventId);
+        $stmt->execute();
 
-        if ($stmt->fetch()) {
+        if ($stmt->get_result()->fetch_assoc()) {
             throw new Exception("You have already registered for this event.");
         }
 
@@ -59,8 +62,9 @@ if (!$eventId || $eventId <= 0) {
             "SELECT COUNT(*) FROM registrations
              WHERE event_id = ? AND status = 'registered'"
         );
-        $stmt->execute([$eventId]);
-        $registeredCount = (int) $stmt->fetchColumn();
+        $stmt->bind_param("i", $eventId);
+        $stmt->execute();
+        $registeredCount = (int) $stmt->get_result()->fetch_row()[0];
 
         if ($registeredCount >= (int) $event['capacity']) {
             throw new Exception("Sorry, this event is full.");
@@ -71,29 +75,30 @@ if (!$eventId || $eventId <= 0) {
             "INSERT INTO registrations (user_id, event_id, status)
              VALUES (?, ?, 'registered')"
         );
-        $stmt->execute([$userId, $eventId]);
+        $stmt->bind_param("ii", $userId, $eventId);
+        $stmt->execute();
 
         $conn->commit();
+        $transactionStarted = false;
 
         $success = true;
         $message = "You have successfully registered for " .
                    htmlspecialchars($event['title']) . "!";
 
-    } catch (Exception $e) {
-        if ($conn->inTransaction()) {
-            $conn->rollBack();
+    } catch (mysqli_sql_exception $e) {
+        if (!empty($transactionStarted)) {
+            $conn->rollback();
         }
-        $message = $e->getMessage();
-    } catch (PDOException $e) {
-        if ($conn->inTransaction()) {
-            $conn->rollBack();
-        }
-
-        if ($e->getCode() === '23000') {
+        if ($e->getCode() === 1062) {
             $message = "You have already registered for this event.";
         } else {
             $message = "Something went wrong. Please try again.";
         }
+    } catch (Exception $e) {
+        if (!empty($transactionStarted)) {
+            $conn->rollback();
+        }
+        $message = $e->getMessage();
     }
 }
 ?>
